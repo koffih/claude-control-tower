@@ -34,11 +34,17 @@ export type {
   GitOperation,
   GitState,
   SessionSnapshot,
+  SystemMemory,
   TerminalGeometry,
   TranscriptState,
   UsageSample,
 } from './model/snapshot.js';
-export { cacheHitRatio, totalInputTokens } from './model/snapshot.js';
+export {
+  cacheHitRatio,
+  memoryAvailablePercentage,
+  swapUsedPercentage,
+  totalInputTokens,
+} from './model/snapshot.js';
 
 export {
   apiTimeShare,
@@ -65,6 +71,7 @@ export type { HealthThresholds } from './health/thresholds.js';
 export { DEFAULT_THRESHOLDS } from './health/thresholds.js';
 export type { EvaluateOptions } from './health/engine.js';
 export { builtinRules, evaluateHealth, primaryAdvice } from './health/engine.js';
+export { formatGib } from './health/rules/memory-rules.js';
 
 /**
  * Snapshot builders.
@@ -77,6 +84,7 @@ export { builtinRules, evaluateHealth, primaryAdvice } from './health/engine.js'
 export {
   baseGitState,
   baseStatusInput,
+  baseSystemMemory,
   baseTranscriptState,
   FIXTURE_NOW,
   makeSnapshot,

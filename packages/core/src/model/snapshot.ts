@@ -19,6 +19,33 @@ export interface SessionSnapshot {
   readonly now: number;
   /** Terminal geometry, read from the COLUMNS/LINES environment variables. */
   readonly terminal: TerminalGeometry;
+  /** Memory of the machine the session runs on. `null` when it could not be read. */
+  readonly system: SystemMemory | null;
+}
+
+/**
+ * Memory of the host running Claude Code, in bytes.
+ *
+ * `available` is the kernel's estimate of what a new process can get without
+ * swapping (`MemAvailable` on Linux), which is the number that predicts trouble.
+ * `free` would be misleading: Linux keeps almost all idle memory busy as cache.
+ */
+export interface SystemMemory {
+  readonly total: number;
+  readonly available: number;
+  /** Zero when the machine has no swap configured. */
+  readonly swapTotal: number;
+  readonly swapUsed: number;
+}
+
+/** Share of RAM still available, in [0, 100]. */
+export function memoryAvailablePercentage(memory: SystemMemory): number {
+  return memory.total === 0 ? 100 : (memory.available / memory.total) * 100;
+}
+
+/** Share of swap in use, in [0, 100]. Zero when there is no swap. */
+export function swapUsedPercentage(memory: SystemMemory): number {
+  return memory.swapTotal === 0 ? 0 : (memory.swapUsed / memory.swapTotal) * 100;
 }
 
 export interface TerminalGeometry {

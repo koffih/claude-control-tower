@@ -88,7 +88,7 @@ Which rows to draw, in order. Drop one to get a shorter tower:
 | Line       | Contains                                                  |
 | ---------- | --------------------------------------------------------- |
 | `identity` | model, repository, session name, mode badges              |
-| `health`   | context gauge, rate limits, cost, elapsed time            |
+| `health`   | context gauge, rate limits, cost, elapsed time, memory    |
 | `activity` | branch, working tree, upstream divergence, diff size, PR  |
 | `infra`    | **the advice**, subagents, worktree, agent name, vim mode |
 
@@ -129,16 +129,20 @@ Rule ids are listed in the README, and `cct doctor` prints them too.
 
 Where each rule and gauge changes colour.
 
-| Path                         | Default | Meaning                                                       |
-| ---------------------------- | ------- | ------------------------------------------------------------- |
-| `context.warnPercentage`     | 75      | Context gauge turns amber, `context-pressure` starts advising |
-| `context.criticalPercentage` | 90      | Turns red, advice escalates to "now"                          |
-| `context.warnMinutesToFull`  | 10      | `context-velocity` warns within this many projected minutes   |
-| `quota.warnPercentage`       | 80      | Rate limit gauges turn amber and show their reset time        |
-| `quota.criticalPercentage`   | 95      | Turn red                                                      |
-| `git.warnUncommittedFiles`   | 12      | Files changed before `uncommitted-work` considers speaking    |
-| `git.warnMinutesSinceCommit` | 90      | ...and how long since the last commit. **Both** are required  |
-| `cost.warnUsdPerHour`        | 15      | Spend rate at which `cost-velocity` mentions it               |
+| Path                                 | Default | Meaning                                                       |
+| ------------------------------------ | ------- | ------------------------------------------------------------- |
+| `context.warnPercentage`             | 75      | Context gauge turns amber, `context-pressure` starts advising |
+| `context.criticalPercentage`         | 90      | Turns red, advice escalates to "now"                          |
+| `context.warnMinutesToFull`          | 10      | `context-velocity` warns within this many projected minutes   |
+| `quota.warnPercentage`               | 80      | Rate limit gauges turn amber and show their reset time        |
+| `quota.criticalPercentage`           | 95      | Turn red                                                      |
+| `git.warnUncommittedFiles`           | 12      | Files changed before `uncommitted-work` considers speaking    |
+| `git.warnMinutesSinceCommit`         | 90      | ...and how long since the last commit. **Both** are required  |
+| `cost.warnUsdPerHour`                | 15      | Spend rate at which `cost-velocity` mentions it               |
+| `memory.warnAvailablePercentage`     | 15      | Share of RAM available below which `memory-pressure` warns    |
+| `memory.criticalAvailablePercentage` | 7       | Share of RAM available below which it turns critical          |
+| `memory.warnSwapPercentage`          | 90      | Share of swap in use at which it warns                        |
+| `memory.criticalSwapPercentage`      | 97      | Swap share that turns critical when RAM is already low        |
 
 The context warning sits at 75 rather than a rounder 80 because `/compact` itself
 needs headroom. Being told to compact when there is no room left to do it

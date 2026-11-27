@@ -30,6 +30,7 @@ export type IconName =
   | 'worktree'
   | 'thinking'
   | 'fast'
+  | 'memory'
   | 'advice'
   | 'ok'
   | 'info'
@@ -58,6 +59,7 @@ const ICONS: IconTable = {
   worktree: ['', '⑃', 'wt'],
   thinking: ['', '✳', '*'],
   fast: ['', '⚡', '>'],
+  memory: ['\uf2db', '▤', 'mem'],
   advice: ['', '→', '->'],
   ok: ['', '✓', 'ok'],
   info: ['', 'i', 'i'],

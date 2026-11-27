@@ -10,6 +10,14 @@ minor release. It will be noted here explicitly when it does.
 
 ## [Unreleased]
 
+### Added
+
+- **Machine memory.** A `memory` segment on the health row shows the RAM still
+  available on the host (`▤ 13G free`), with the swap figure once it is half
+  full. A new `memory-pressure` rule warns when available RAM drops below 15%
+  or swap passes 90%, and turns critical below 7% of RAM, or when swap passes
+  97% with RAM already low. Thresholds live under `thresholds.memory`.
+
 ## [0.1.0] - 2026-08-04
 
 The first release.

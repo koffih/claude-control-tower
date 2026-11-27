@@ -1,6 +1,7 @@
 import type { SessionSnapshot, StatusInput, TerminalGeometry } from '@cct/core';
 import { BUDGETS, withBudget } from './budget.js';
 import { collectGitState } from './git/git-collector.js';
+import { collectSystemMemory } from './system/memory-collector.js';
 import { collectTranscriptState } from './transcript/transcript-collector.js';
 
 /**
@@ -29,12 +30,13 @@ export async function collectSnapshot(options: CollectOptions): Promise<SessionS
     Promise.all([
       collectGitState(input.workspace.current_dir, { sessionId: input.session_id, now }),
       collectTranscriptState(input.transcript_path),
+      collectSystemMemory(),
     ]),
     BUDGETS.total,
-    [null, null] as const,
+    [null, null, null] as const,
   );
 
-  const [git, transcript] = await collected;
+  const [git, transcript, system] = await collected;
 
-  return { input, git, transcript, now, terminal };
+  return { input, git, transcript, now, terminal, system };
 }

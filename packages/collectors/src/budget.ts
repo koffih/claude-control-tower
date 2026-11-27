@@ -16,6 +16,8 @@ export const BUDGETS = {
   git: 120,
   /** Reading the tail of a transcript file. */
   transcript: 60,
+  /** Reading /proc/meminfo, a few microseconds in practice. */
+  memory: 30,
   /** Everything, end to end. Leaves headroom under Claude Code's 300ms debounce. */
   total: 220,
 } as const;

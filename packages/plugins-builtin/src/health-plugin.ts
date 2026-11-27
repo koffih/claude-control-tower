@@ -3,11 +3,13 @@ import {
   formatCost,
   formatCountdown,
   formatDuration,
+  formatGib,
   formatPercentage,
   formatTokens,
   millisUntilReset,
   minutesUntilContextFull,
   remainingContextTokens,
+  swapUsedPercentage,
   type HealthThresholds,
 } from '@cct/core';
 import { definePlugin, type Segment } from '@cct/plugin-sdk';
@@ -179,11 +181,46 @@ const durationSegment: Segment = {
   },
 };
 
+/** Below this share of swap in use, the swap figure is noise and stays hidden. */
+const SWAP_SHOWN_FROM_PERCENTAGE = 50;
+
+/**
+ * RAM still available on the machine running the session.
+ *
+ * The colour is taken from the `memory-pressure` finding rather than recomputed,
+ * so the gauge and the advice can never disagree. Swap joins the figure only once
+ * it is half full, which is when it starts to matter.
+ */
+const memorySegment: Segment = {
+  id: 'memory',
+  line: 'health',
+  priority: 'normal',
+  render: ({ snapshot, health, styler, theme, icon }) => {
+    const memory = snapshot.system;
+    if (memory === null) return null;
+
+    const finding = health.findings.find((f) => f.ruleId === 'memory-pressure');
+    const severity = finding?.severity ?? 'ok';
+    const color = severity === 'ok' ? theme.muted : theme.severity(severity);
+
+    let text = `${formatGib(memory.available)} free`;
+    const swap = swapUsedPercentage(memory);
+    if (memory.swapTotal > 0 && swap >= SWAP_SHOWN_FROM_PERCENTAGE) {
+      text += ` swap ${Math.round(swap)}%`;
+    }
+
+    return `${styler.apply(icon('memory'), { color: theme.muted })} ${styler.apply(text, {
+      color,
+      bold: severity === 'critical',
+    })}`;
+  },
+};
+
 /** Builds the health plugin against a threshold set, so the user's config reaches the gauges. */
 export function createHealthPlugin(thresholds: HealthThresholds = DEFAULT_THRESHOLDS) {
   return definePlugin({
     id: 'health',
-    description: 'Context window, rate limits, cost and session duration.',
+    description: 'Context window, rate limits, cost, session duration and machine memory.',
     segments: [
       contextSegment(thresholds),
       contextEtaSegment(thresholds),
@@ -201,6 +238,7 @@ export function createHealthPlugin(thresholds: HealthThresholds = DEFAULT_THRESH
       ),
       costSegment,
       durationSegment,
+      memorySegment,
     ],
   });
 }

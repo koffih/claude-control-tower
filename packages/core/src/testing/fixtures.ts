@@ -1,5 +1,10 @@
 import type { StatusInput } from '../contract/status-input.js';
-import type { GitState, SessionSnapshot, TranscriptState } from '../model/snapshot.js';
+import type {
+  GitState,
+  SessionSnapshot,
+  SystemMemory,
+  TranscriptState,
+} from '../model/snapshot.js';
 
 /**
  * Snapshot builders for tests and for `cct status --demo`.
@@ -90,6 +95,18 @@ export function baseTranscriptState(): TranscriptState {
   };
 }
 
+const GIB = 1024 ** 3;
+
+/** A machine with plenty of headroom: 32 GiB, 20 available, swap barely touched. */
+export function baseSystemMemory(): SystemMemory {
+  return {
+    total: 32 * GIB,
+    available: 20 * GIB,
+    swapTotal: 8 * GIB,
+    swapUsed: 0.5 * GIB,
+  };
+}
+
 const FIXED_NOW = Date.UTC(2026, 0, 15, 12, 0, 0);
 
 /**
@@ -105,6 +122,8 @@ export function makeSnapshot(overrides: DeepPartial<SessionSnapshot> = {}): Sess
     overrides.transcript === null
       ? null
       : mergeDeep(baseTranscriptState(), overrides.transcript ?? {});
+  const system =
+    overrides.system === null ? null : mergeDeep(baseSystemMemory(), overrides.system ?? {});
 
   return {
     input,
@@ -115,6 +134,7 @@ export function makeSnapshot(overrides: DeepPartial<SessionSnapshot> = {}): Sess
       columns: overrides.terminal?.columns ?? 120,
       rows: overrides.terminal?.rows ?? 40,
     },
+    system,
   };
 }
 

@@ -17,5 +17,7 @@ export { emptyPorcelainStatus, parsePorcelainV2 } from './git/parse-porcelain.js
 
 export { collectTranscriptState, emptyTranscriptState } from './transcript/transcript-collector.js';
 
+export { collectSystemMemory, parseMeminfo } from './system/memory-collector.js';
+
 export type { CollectOptions } from './snapshot-collector.js';
 export { collectSnapshot } from './snapshot-collector.js';

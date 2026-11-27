@@ -77,6 +77,7 @@ function parseThresholds(value: unknown): HealthThresholds {
   const quota = isRecord(value['quota']) ? value['quota'] : {};
   const git = isRecord(value['git']) ? value['git'] : {};
   const cost = isRecord(value['cost']) ? value['cost'] : {};
+  const memory = isRecord(value['memory']) ? value['memory'] : {};
 
   return {
     context: {
@@ -117,6 +118,24 @@ function parseThresholds(value: unknown): HealthThresholds {
       warnUsdPerHour: positiveNumber(
         cost['warnUsdPerHour'],
         DEFAULT_THRESHOLDS.cost.warnUsdPerHour,
+      ),
+    },
+    memory: {
+      warnAvailablePercentage: positiveNumber(
+        memory['warnAvailablePercentage'],
+        DEFAULT_THRESHOLDS.memory.warnAvailablePercentage,
+      ),
+      criticalAvailablePercentage: positiveNumber(
+        memory['criticalAvailablePercentage'],
+        DEFAULT_THRESHOLDS.memory.criticalAvailablePercentage,
+      ),
+      warnSwapPercentage: positiveNumber(
+        memory['warnSwapPercentage'],
+        DEFAULT_THRESHOLDS.memory.warnSwapPercentage,
+      ),
+      criticalSwapPercentage: positiveNumber(
+        memory['criticalSwapPercentage'],
+        DEFAULT_THRESHOLDS.memory.criticalSwapPercentage,
       ),
     },
   };

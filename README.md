@@ -63,7 +63,7 @@ Four rows, in a fixed order, so your eye learns where to look once.
 | Row          | Answers                             | Contains                                                                   |
 | ------------ | ----------------------------------- | -------------------------------------------------------------------------- |
 | **Identity** | Where am I, what am I talking to    | model, repository, session name, effort / thinking / fast-mode badges      |
-| **Health**   | What am I running out of            | context gauge, 5-hour and 7-day rate limits, cost, elapsed time            |
+| **Health**   | What am I running out of            | context gauge, 5-hour and 7-day rate limits, cost, time, machine memory    |
 | **Activity** | Is it safe to let this keep running | branch, staged / modified / untracked / conflicted, ahead-behind, diff, PR |
 | **Advice**   | What should I do about it           | one recommendation, or nothing at all                                      |
 
@@ -73,25 +73,34 @@ to a colour-blind reader.
 
 ## What it advises
 
-Ten rules ship by default. Each one fires only when it has something actionable
+Eleven rules ship by default. Each one fires only when it has something actionable
 to say, and each one says it in a single imperative line.
 
-| Rule               | Fires when                                            | Example advice                                                             |
-| ------------------ | ----------------------------------------------------- | -------------------------------------------------------------------------- |
-| `context-pressure` | the context window is filling                         | `wrap up the current step, then /compact (36k left)`                       |
-| `context-velocity` | it will fill within minutes at the current rate       | `context is filling fast - finish this task before it forces a compact`    |
-| `cache-efficiency` | little of the input is served from cache              | `cache reuse is low - avoid editing files already in context`              |
-| `quota-five-hour`  | the 5-hour rate limit is filling                      | `5h limit is filling - resets in 46m, consider a lighter model`            |
-| `quota-seven-day`  | the 7-day rate limit is filling                       | `7d limit nearly spent - it resets in 2d, ration what is left`             |
-| `uncommitted-work` | many files changed and no commit for a long time      | `14 files changed, nothing committed for 2h - commit a checkpoint`         |
-| `merge-conflict`   | files are left conflicted                             | `resolve 3 conflicted files before continuing`                             |
-| `git-operation`    | a merge, rebase, cherry-pick or bisect is in progress | `finish or abort the rebase before letting the agent edit further`         |
-| `detached-head`    | HEAD is detached                                      | `create a branch before committing, or the work becomes unreachable`       |
-| `cost-velocity`    | spend per hour crosses your threshold                 | `spend is running high - a smaller model or tighter context would slow it` |
+| Rule               | Fires when                                             | Example advice                                                             |
+| ------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `context-pressure` | the context window is filling                          | `wrap up the current step, then /compact (36k left)`                       |
+| `context-velocity` | it will fill within minutes at the current rate        | `context is filling fast - finish this task before it forces a compact`    |
+| `cache-efficiency` | little of the input is served from cache               | `cache reuse is low - avoid editing files already in context`              |
+| `quota-five-hour`  | the 5-hour rate limit is filling                       | `5h limit is filling - resets in 46m, consider a lighter model`            |
+| `quota-seven-day`  | the 7-day rate limit is filling                        | `7d limit nearly spent - it resets in 2d, ration what is left`             |
+| `uncommitted-work` | many files changed and no commit for a long time       | `14 files changed, nothing committed for 2h - commit a checkpoint`         |
+| `merge-conflict`   | files are left conflicted                              | `resolve 3 conflicted files before continuing`                             |
+| `git-operation`    | a merge, rebase, cherry-pick or bisect is in progress  | `finish or abort the rebase before letting the agent edit further`         |
+| `detached-head`    | HEAD is detached                                       | `create a branch before committing, or the work becomes unreachable`       |
+| `cost-velocity`    | spend per hour crosses your threshold                  | `spend is running high - a smaller model or tighter context would slow it` |
+| `memory-pressure`  | the machine is short of RAM or its swap is nearly full | `swap 97% full, no reserve left - free memory before a heavy job`          |
 
 `context-velocity` is the one that earns its keep. A session at 40% climbing 12k
 tokens a minute is in more trouble than one parked at 80%, and no raw gauge shows
 that.
+
+`memory-pressure` watches the machine, not the session. A host that runs out of
+memory freezes, the network stalls, SSH drops, and every session in that terminal
+dies with it. Full swap usually comes first, sometimes hours before, so the rule
+warns on it even while RAM still looks comfortable. The `memory` segment shows
+the RAM still available (`▤ 13G free`), adds the swap figure once it passes half,
+and takes its colour from this rule. It reads `/proc/meminfo` on Linux and falls
+back to `os.freemem()` elsewhere, where swap is not visible.
 
 ## It fits your terminal
 

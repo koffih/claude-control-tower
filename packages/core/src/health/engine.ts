@@ -11,6 +11,7 @@ import {
   mergeConflictRule,
   uncommittedWorkRule,
 } from './rules/git-rules.js';
+import { memoryPressureRule } from './rules/memory-rules.js';
 import { fiveHourQuotaRule, sevenDayQuotaRule } from './rules/quota-rules.js';
 import { DEFAULT_THRESHOLDS, type HealthThresholds } from './thresholds.js';
 import {
@@ -34,6 +35,7 @@ export function builtinRules(thresholds: HealthThresholds = DEFAULT_THRESHOLDS):
     mergeConflictRule(),
     detachedHeadRule(),
     costVelocityRule(thresholds),
+    memoryPressureRule(thresholds),
   ];
 }
 

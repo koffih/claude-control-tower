@@ -28,6 +28,15 @@ export interface HealthThresholds {
     /** Warn above this burn rate in USD per hour. */
     readonly warnUsdPerHour: number;
   };
+  readonly memory: {
+    /** Warn when the share of RAM still available falls below this percentage. */
+    readonly warnAvailablePercentage: number;
+    readonly criticalAvailablePercentage: number;
+    /** Warn when this share of swap is in use, whatever the RAM says. */
+    readonly warnSwapPercentage: number;
+    /** Critical when swap is this full and RAM is below the warning level. */
+    readonly criticalSwapPercentage: number;
+  };
 }
 
 /**
@@ -53,5 +62,11 @@ export const DEFAULT_THRESHOLDS: HealthThresholds = {
   },
   cost: {
     warnUsdPerHour: 15,
+  },
+  memory: {
+    warnAvailablePercentage: 15,
+    criticalAvailablePercentage: 7,
+    warnSwapPercentage: 90,
+    criticalSwapPercentage: 97,
   },
 };
