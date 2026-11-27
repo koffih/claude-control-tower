@@ -27,7 +27,7 @@ describe('memoryPressureRule', () => {
   });
 
   it('warns when swap is full even with RAM to spare', () => {
-    // The Homelander case of 2026-11-27: 13 GiB available, 8 GiB swap full.
+    // A real freeze: 13 GiB of RAM still available, but all 8 GiB of swap in use.
     const finding = rule.evaluate(makeSnapshot(memory(13, 8)));
     expect(finding?.severity).toBe('warn');
     expect(finding?.title).toBe('swap 100%');

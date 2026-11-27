@@ -1,6 +1,6 @@
 {
   "name": "claude-control-tower",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Mission control for Claude Code \u2014 a status line that tells you what to do, not just what happened.",
   "keywords": [
