@@ -47,6 +47,13 @@ npm install -g claude-control-tower
 cct init
 ```
 
+Or straight from a GitHub release, without the npm registry:
+
+```bash
+npm install -g https://github.com/koffih/claude-control-tower/releases/latest/download/claude-control-tower.tgz
+cct init
+```
+
 `cct init` backs up your `settings.json` before touching it, shows you what it
 will change, and asks first. Restart Claude Code and the tower is there.
 
