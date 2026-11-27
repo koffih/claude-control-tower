@@ -10,6 +10,18 @@ minor release. It will be noted here explicitly when it does.
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-27
+
+### Fixed
+
+- `cct --version` reported 0.1.0. A test now ties it to the package version.
+
+### Added
+
+- Each GitHub release carries the packed CLI, so the tower installs with
+  `npm install -g https://github.com/koffih/claude-control-tower/releases/latest/download/claude-control-tower.tgz`
+  without the npm registry.
+
 ## [0.2.1] - 2026-11-27
 
 ### Fixed
@@ -56,7 +68,8 @@ The first release.
 - Rate limit gauges, sourced from the `rate_limits` field Claude Code provides
   to Claude.ai subscribers.
 
-[Unreleased]: https://github.com/koffih/claude-control-tower/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/koffih/claude-control-tower/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/koffih/claude-control-tower/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/koffih/claude-control-tower/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/koffih/claude-control-tower/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/koffih/claude-control-tower/releases/tag/v0.1.0
