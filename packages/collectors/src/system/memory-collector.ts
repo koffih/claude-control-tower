@@ -7,8 +7,15 @@ import { BUDGETS, withBudget, withFallback } from '../budget.js';
  * Reads the memory of the machine Claude Code is running on.
  *
  * On Linux this parses `/proc/meminfo`, which is the only source that exposes
- * both `MemAvailable` and swap. Elsewhere it falls back to `os.freemem()`, which
- * has no notion of swap, so swap is reported as absent rather than guessed.
+ * both `MemAvailable` and swap. On Windows `os.freemem()` is a fair estimate of
+ * available memory, though it has no notion of swap, so swap is reported as
+ * absent rather than guessed.
+ *
+ * On macOS, and anything else, nothing is reported. There `os.freemem()` counts
+ * only pages that are entirely unused, leaving out the large inactive and cached
+ * share the system hands back on demand, so a healthy Mac with 16 GiB shows a
+ * few hundred megabytes "free". A number that raises a false alarm is worse than
+ * no number at all.
  */
 
 const KIB = 1024;
@@ -51,12 +58,14 @@ function portableMemory(): SystemMemory {
 }
 
 export async function collectSystemMemory(): Promise<SystemMemory | null> {
-  if (platform() !== 'linux') return withFallback(() => Promise.resolve(portableMemory()), null);
+  const os = platform();
+  if (os === 'win32') return withFallback(() => Promise.resolve(portableMemory()), null);
+  if (os !== 'linux') return null;
 
   return withBudget(
     withFallback(async () => {
       const text = await readFile('/proc/meminfo', 'utf8');
-      return parseMeminfo(text) ?? portableMemory();
+      return parseMeminfo(text);
     }, null),
     BUDGETS.memory,
     null,

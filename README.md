@@ -99,8 +99,10 @@ memory freezes, the network stalls, SSH drops, and every session in that termina
 dies with it. Full swap usually comes first, sometimes hours before, so the rule
 warns on it even while RAM still looks comfortable. The `memory` segment shows
 the RAM still available (`▤ 13G free`), adds the swap figure once it passes half,
-and takes its colour from this rule. It reads `/proc/meminfo` on Linux and falls
-back to `os.freemem()` elsewhere, where swap is not visible.
+and takes its colour from this rule. It reads `/proc/meminfo` on Linux and
+`os.freemem()` on Windows, where swap is not visible. On macOS it stays hidden:
+the system reports only fully unused pages as free, which would raise false
+alarms on a healthy machine.
 
 ## It fits your terminal
 

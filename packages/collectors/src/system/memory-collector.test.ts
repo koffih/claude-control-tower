@@ -38,7 +38,11 @@ describe('parseMeminfo', () => {
 });
 
 describe('collectSystemMemory', () => {
-  it('reads the real machine', async () => {
+  it.runIf(process.platform === 'darwin')('reports nothing on macOS', async () => {
+    expect(await collectSystemMemory()).toBeNull();
+  });
+
+  it.runIf(process.platform === 'linux')('reads the real machine', async () => {
     const memory = await collectSystemMemory();
     expect(memory).not.toBeNull();
     expect(memory?.total).toBeGreaterThan(0);

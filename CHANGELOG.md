@@ -10,6 +10,14 @@ minor release. It will be noted here explicitly when it does.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-27
+
+### Fixed
+
+- The memory segment and rule no longer run on macOS, where `os.freemem()`
+  leaves out reclaimable memory and raised a false critical alarm on a healthy
+  machine. Linux and Windows are unchanged.
+
 ## [0.2.0] - 2026-11-27
 
 ### Added
@@ -48,6 +56,7 @@ The first release.
 - Rate limit gauges, sourced from the `rate_limits` field Claude Code provides
   to Claude.ai subscribers.
 
-[Unreleased]: https://github.com/koffih/claude-control-tower/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/koffih/claude-control-tower/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/koffih/claude-control-tower/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/koffih/claude-control-tower/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/koffih/claude-control-tower/releases/tag/v0.1.0

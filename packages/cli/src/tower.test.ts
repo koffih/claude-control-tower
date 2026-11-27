@@ -18,10 +18,14 @@ const CWD = process.cwd();
 
 const wideTerminal = { COLUMNS: '140', LINES: '40', TERM: 'xterm-256color' } as const;
 
+// The memory rule reads the real machine running the tests, so its advice would
+// depend on the CI runner. These scenarios are about the session, so it is muted.
+const TEST_CONFIG = { ...DEFAULT_CONFIG, mutedRules: ['memory-pressure'] };
+
 async function render(scenario: DemoScenario, env: Record<string, string> = wideTerminal) {
   const result = await renderTower({
     input: demoInput(scenario, CWD, NOW),
-    config: DEFAULT_CONFIG,
+    config: TEST_CONFIG,
     env,
     now: NOW,
   });
