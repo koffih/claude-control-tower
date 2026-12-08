@@ -13,7 +13,8 @@ minor release. It will be noted here explicitly when it does.
 ### Added
 
 - An `account` segment opens the identity line with the Claude account the
-  session is signed in with (display name by default, never the full email), read
+  session is signed in with (the part of the email before the at sign by default,
+  never the full address nor the display name, which one person's accounts share), read
   from Claude Code's config file and following `CLAUDE_CONFIG_DIR`. Labels per
   email or organization go under `accounts` in the config.
 

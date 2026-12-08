@@ -108,7 +108,7 @@ export function baseSystemMemory(): SystemMemory {
   };
 }
 
-/** A signed-in account with a display name and no custom label. */
+/** A signed-in account with no custom label. */
 export function baseAccount(): AccountIdentity {
   return {
     email: 'ada@example.com',

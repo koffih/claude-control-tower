@@ -134,8 +134,10 @@ glance which one is spending. It reads `oauthAccount` from Claude Code's own
 config file (`$CLAUDE_CONFIG_DIR/.claude.json`, else `~/.claude.json`), so it
 follows `/login` to another account on the next refresh.
 
-By default it shows the account's display name, else the part of the email before
-the at sign; the full address is never drawn. To choose the label, key it by
+By default it shows the part of the email before the at sign; the full address is
+never drawn. The display name is used only when there is no email, because it
+names the person rather than the account and is usually the same on all of one
+person's accounts. To choose the label, key it by
 email address (case ignored) or organization name:
 
 ```json

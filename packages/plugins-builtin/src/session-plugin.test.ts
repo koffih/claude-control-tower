@@ -33,8 +33,12 @@ describe('account segment', () => {
     expect(createSessionPlugin().segments[0].id).toBe('account');
   });
 
-  it('shows the display name by default', () => {
-    expect(renderAccount()).toBe('● Ada');
+  it('shows the email name by default, not the display name', () => {
+    expect(
+      renderAccount(
+        makeSnapshot({ account: { email: 'ada.work@example.com', displayName: 'Ada' } }),
+      ),
+    ).toBe('● ada.work');
   });
 
   it('shows the label the user chose for that email', () => {

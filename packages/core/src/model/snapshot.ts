@@ -42,9 +42,11 @@ export interface AccountIdentity {
  * The label to show for an account.
  *
  * A user-chosen label wins, matched on the email address (case ignored), then on
- * the organization name. Otherwise the account's display name, otherwise the
- * part of the email before the at sign: never the full address, which is long
- * and private enough to stay off a screen that may be shared.
+ * the organization name. Otherwise the part of the email before the at sign:
+ * never the full address, which is long and private enough to stay off a screen
+ * that may be shared. The display name comes last, only when there is no email,
+ * because it names the person, not the account: someone with several accounts
+ * usually has the same first name on all of them, which tells them apart not at all.
  */
 export function accountLabel(
   account: AccountIdentity,
@@ -56,12 +58,12 @@ export function accountLabel(
     const label = byKey.get(key.toLowerCase());
     if (label !== undefined && label.trim() !== '') return label.trim();
   }
-  if (account.displayName !== null && account.displayName.trim() !== '') {
-    return account.displayName.trim();
-  }
   if (account.email !== null) {
     const local = account.email.split('@')[0] ?? '';
     if (local !== '') return local;
+  }
+  if (account.displayName !== null && account.displayName.trim() !== '') {
+    return account.displayName.trim();
   }
   return null;
 }
