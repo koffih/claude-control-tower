@@ -33,9 +33,13 @@ function isOnBranch(): boolean {
  * can, which is what these do.
  */
 
+// Real git on a cold CI runner, Windows above all, can outlast the render-path
+// budget. These tests are about what git reports, not how fast it reports it.
+const REAL_GIT_BUDGET_MS = 10_000;
+
 describe('collectGitStateUncached', () => {
   it('reads real state from this repository', async () => {
-    const state = await collectGitStateUncached(process.cwd());
+    const state = await collectGitStateUncached(process.cwd(), REAL_GIT_BUDGET_MS);
 
     expect(state).not.toBeNull();
     // The specific assertion that would have failed: a repository with commits
@@ -52,7 +56,7 @@ describe('collectGitStateUncached', () => {
   });
 
   it('reports counts as numbers rather than leaving them undefined', async () => {
-    const state = await collectGitStateUncached(process.cwd());
+    const state = await collectGitStateUncached(process.cwd(), REAL_GIT_BUDGET_MS);
 
     expect(typeof state?.staged).toBe('number');
     expect(typeof state?.modified).toBe('number');

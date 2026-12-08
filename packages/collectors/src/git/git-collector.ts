@@ -170,15 +170,24 @@ export async function collectGitState(
   return state;
 }
 
-/** The uncached path, exercised directly by tests and by `cct doctor`. */
-export async function collectGitStateUncached(cwd: string): Promise<GitState | null> {
+/**
+ * The uncached path, exercised directly by tests and by `cct doctor`.
+ *
+ * `budget` defaults to the render-path budget. Tests that run real git pass a
+ * generous one: on a cold Windows runner a first `git status` can take longer
+ * than 120ms, and a test that asserts on the result must not race the clock.
+ */
+export async function collectGitStateUncached(
+  cwd: string,
+  budget: number = BUDGETS.git,
+): Promise<GitState | null> {
   const gitDir = await findGitDir(cwd);
   if (gitDir === null) return null;
 
   const [statusOutput, operationInProgress, lastCommitAt] = await Promise.all([
-    withBudget(runStatus(cwd), BUDGETS.git, null),
-    withBudget(detectOperation(gitDir), BUDGETS.git, null),
-    withBudget(readLastCommitTime(gitDir), BUDGETS.git, null),
+    withBudget(runStatus(cwd), budget, null),
+    withBudget(detectOperation(gitDir), budget, null),
+    withBudget(readLastCommitTime(gitDir), budget, null),
   ]);
 
   const status = statusOutput === null ? emptyPorcelainStatus() : parsePorcelainV2(statusOutput);
