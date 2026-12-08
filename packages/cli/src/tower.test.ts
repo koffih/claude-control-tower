@@ -1,4 +1,7 @@
 import { stripAnsi } from '@cct/render';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from './config/config.js';
 import { demoInput, type DemoScenario } from './demo.js';
@@ -192,5 +195,32 @@ describe('performance', () => {
     const elapsed = performance.now() - started;
 
     expect(elapsed).toBeLessThan(250);
+  });
+});
+
+describe('the signed-in account', () => {
+  it('is read from CLAUDE_CONFIG_DIR and labelled from the config', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'cct-tower-account-'));
+    await writeFile(
+      join(dir, '.claude.json'),
+      JSON.stringify({ oauthAccount: { emailAddress: 'ada@example.com', displayName: 'Ada' } }),
+    );
+
+    const previous = process.env['CLAUDE_CONFIG_DIR'];
+    process.env['CLAUDE_CONFIG_DIR'] = dir;
+    try {
+      const result = await renderTower({
+        input: demoInput('healthy', CWD, NOW),
+        config: { ...TEST_CONFIG, accounts: { 'ada@example.com': 'Client' } },
+        env: wideTerminal,
+        now: NOW,
+      });
+      const firstLine = stripAnsi(result.text).split('\n')[0] ?? '';
+      expect(firstLine).toContain('Client');
+      expect(firstLine).not.toContain('ada@example.com');
+    } finally {
+      if (previous === undefined) delete process.env['CLAUDE_CONFIG_DIR'];
+      else process.env['CLAUDE_CONFIG_DIR'] = previous;
+    }
   });
 });

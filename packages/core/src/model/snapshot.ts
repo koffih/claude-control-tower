@@ -21,6 +21,49 @@ export interface SessionSnapshot {
   readonly terminal: TerminalGeometry;
   /** Memory of the machine the session runs on. `null` when it could not be read. */
   readonly system: SystemMemory | null;
+  /** The Claude account this session is signed in with. `null` when it could not be read. */
+  readonly account: AccountIdentity | null;
+}
+
+/**
+ * The Claude account Claude Code is signed in with.
+ *
+ * Read from Claude Code's own config file, because the status line payload does
+ * not carry it. Someone who switches between several accounts needs to know at
+ * a glance which one is being billed, before the wrong quota runs out.
+ */
+export interface AccountIdentity {
+  readonly email: string | null;
+  readonly displayName: string | null;
+  readonly organizationName: string | null;
+}
+
+/**
+ * The label to show for an account.
+ *
+ * A user-chosen label wins, matched on the email address (case ignored), then on
+ * the organization name. Otherwise the account's display name, otherwise the
+ * part of the email before the at sign: never the full address, which is long
+ * and private enough to stay off a screen that may be shared.
+ */
+export function accountLabel(
+  account: AccountIdentity,
+  labels: Readonly<Record<string, string>> = {},
+): string | null {
+  const byKey = new Map(Object.entries(labels).map(([key, value]) => [key.toLowerCase(), value]));
+  for (const key of [account.email, account.organizationName]) {
+    if (key === null) continue;
+    const label = byKey.get(key.toLowerCase());
+    if (label !== undefined && label.trim() !== '') return label.trim();
+  }
+  if (account.displayName !== null && account.displayName.trim() !== '') {
+    return account.displayName.trim();
+  }
+  if (account.email !== null) {
+    const local = account.email.split('@')[0] ?? '';
+    if (local !== '') return local;
+  }
+  return null;
 }
 
 /**

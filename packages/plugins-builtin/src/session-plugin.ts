@@ -1,3 +1,4 @@
+import { accountLabel } from '@cct/core';
 import { definePlugin, defineSegment } from '@cct/plugin-sdk';
 import { shortenPath, truncateToWidth } from '@cct/render';
 import { basename } from 'node:path';
@@ -11,6 +12,7 @@ import { basename } from 'node:path';
  */
 
 const MAX_SESSION_NAME_WIDTH = 24;
+const MAX_ACCOUNT_WIDTH = 20;
 
 const modelSegment = defineSegment({
   id: 'model',
@@ -112,8 +114,44 @@ const sessionNameSegment = defineSegment({
   },
 });
 
-export const sessionPlugin = definePlugin({
-  id: 'session',
-  description: 'Model, project, session name and the modes the session is running in.',
-  segments: [modelSegment, projectSegment, subdirectorySegment, sessionNameSegment, modeSegment],
-});
+/**
+ * The Claude account the session is signed in with.
+ *
+ * First on the line, because with several accounts on one machine the costliest
+ * mistake is spending the wrong one's quota. High priority: it survives a narrow
+ * terminal. Draws nothing when no account can be read (API key, unreadable file).
+ */
+function createAccountSegment(labels: Readonly<Record<string, string>>) {
+  return defineSegment({
+    id: 'account',
+    line: 'identity',
+    priority: 'high',
+    render: ({ snapshot, styler, theme, icon }) => {
+      if (snapshot.account === null) return null;
+      const label = accountLabel(snapshot.account, labels);
+      if (label === null) return null;
+      return `${styler.apply(icon('account'), { color: theme.muted })} ${styler.apply(
+        truncateToWidth(label, MAX_ACCOUNT_WIDTH),
+        { color: theme.text, bold: true },
+      )}`;
+    },
+  });
+}
+
+/** The session plugin, with user labels for accounts (keyed by email or organization). */
+export function createSessionPlugin(accountLabels: Readonly<Record<string, string>> = {}) {
+  return definePlugin({
+    id: 'session',
+    description: 'Account, model, project, session name and the modes the session is running in.',
+    segments: [
+      createAccountSegment(accountLabels),
+      modelSegment,
+      projectSegment,
+      subdirectorySegment,
+      sessionNameSegment,
+      modeSegment,
+    ],
+  });
+}
+
+export const sessionPlugin = createSessionPlugin();

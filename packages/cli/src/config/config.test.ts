@@ -95,4 +95,13 @@ describe('configSearchPaths', () => {
   it('offers both a bare and a .claude-scoped location at each level', () => {
     expect(configSearchPaths('/work/project', '/home/dev')).toHaveLength(4);
   });
+
+  it('keeps account labels that are non-blank strings', () => {
+    const config = parseConfig({
+      accounts: { 'ada@example.com': ' Client ', 'x@example.com': '', y: 3 },
+    });
+    expect(config.accounts).toEqual({ 'ada@example.com': 'Client' });
+    expect(parseConfig({}).accounts).toEqual({});
+    expect(parseConfig({ accounts: ['nope'] }).accounts).toEqual({});
+  });
 });

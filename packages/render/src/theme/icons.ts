@@ -14,6 +14,7 @@ import type { GlyphSet } from '../ansi/capabilities.js';
  */
 export type IconName =
   | 'model'
+  | 'account'
   | 'context'
   | 'cost'
   | 'clock'
@@ -43,6 +44,7 @@ type IconTable = Readonly<
 
 const ICONS: IconTable = {
   model: ['', '◆', '*'],
+  account: ['', '●', '@'],
   context: ['', '▣', '#'],
   cost: ['', '$', '$'],
   clock: ['', '◷', 't'],

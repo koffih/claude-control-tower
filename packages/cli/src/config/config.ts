@@ -24,6 +24,11 @@ export interface TowerConfig {
   /** Health rule ids to silence. */
   readonly mutedRules: readonly string[];
   readonly thresholds: HealthThresholds;
+  /**
+   * Labels for Claude accounts, keyed by email address or organization name.
+   * Without one, the account's display name is shown.
+   */
+  readonly accounts: Readonly<Record<string, string>>;
 }
 
 export const DEFAULT_CONFIG: TowerConfig = {
@@ -34,6 +39,7 @@ export const DEFAULT_CONFIG: TowerConfig = {
   disabledPlugins: [],
   mutedRules: [],
   thresholds: DEFAULT_THRESHOLDS,
+  accounts: {},
 };
 
 /** Search order. The first file found wins; they are not merged. */
@@ -68,6 +74,15 @@ function parseLines(value: unknown, fallback: readonly LineId[]): readonly LineI
       typeof entry === 'string' && (VALID_LINES as readonly string[]).includes(entry),
   );
   return lines.length === 0 ? fallback : lines;
+}
+
+function parseAccounts(value: unknown): Readonly<Record<string, string>> {
+  if (!isRecord(value)) return {};
+  const labels: Record<string, string> = {};
+  for (const [key, label] of Object.entries(value)) {
+    if (typeof label === 'string' && label.trim() !== '') labels[key] = label.trim();
+  }
+  return labels;
 }
 
 function parseThresholds(value: unknown): HealthThresholds {
@@ -159,6 +174,7 @@ export function parseConfig(raw: unknown): TowerConfig {
     disabledPlugins: stringArray(raw['disabledPlugins'], DEFAULT_CONFIG.disabledPlugins),
     mutedRules: stringArray(raw['mutedRules'], DEFAULT_CONFIG.mutedRules),
     thresholds: parseThresholds(raw['thresholds']),
+    accounts: parseAccounts(raw['accounts']),
   };
 }
 

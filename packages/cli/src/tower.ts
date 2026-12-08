@@ -65,7 +65,7 @@ export async function renderTower(options: RenderTowerOptions): Promise<TowerRen
     now,
   });
 
-  const plugins = builtinPlugins(config.thresholds);
+  const plugins = builtinPlugins(config.thresholds, config.accounts);
   const registry = new PluginRegistry(plugins, {
     disabledSegments: config.disabledSegments,
     disabledPlugins: config.disabledPlugins,

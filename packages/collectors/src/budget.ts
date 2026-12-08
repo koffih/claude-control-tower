@@ -18,6 +18,8 @@ export const BUDGETS = {
   transcript: 60,
   /** Reading /proc/meminfo, a few microseconds in practice. */
   memory: 30,
+  /** Reading and parsing Claude Code's config file, a few hundred kilobytes at most. */
+  account: 60,
   /** Everything, end to end. Leaves headroom under Claude Code's 300ms debounce. */
   total: 220,
 } as const;

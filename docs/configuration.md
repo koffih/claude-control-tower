@@ -29,6 +29,7 @@ is silent — `cct doctor` is how you check.
   "disabledSegments": [],
   "disabledPlugins": [],
   "mutedRules": [],
+  "accounts": {},
   "thresholds": {
     "context": {
       "warnPercentage": 75,
@@ -87,7 +88,7 @@ Which rows to draw, in order. Drop one to get a shorter tower:
 
 | Line       | Contains                                                  |
 | ---------- | --------------------------------------------------------- |
-| `identity` | model, repository, session name, mode badges              |
+| `identity` | account, model, repository, session name, mode badges     |
 | `health`   | context gauge, rate limits, cost, elapsed time, memory    |
 | `activity` | branch, working tree, upstream divergence, diff size, PR  |
 | `infra`    | **the advice**, subagents, worktree, agent name, vim mode |
@@ -124,6 +125,30 @@ Health rule ids to silence. The rule still exists; it just never speaks.
 ```
 
 Rule ids are listed in the README, and `cct doctor` prints them too.
+
+### `accounts`
+
+The `account` segment opens the identity line with the Claude account the session
+is signed in with, so that someone switching between several accounts sees at a
+glance which one is spending. It reads `oauthAccount` from Claude Code's own
+config file (`$CLAUDE_CONFIG_DIR/.claude.json`, else `~/.claude.json`), so it
+follows `/login` to another account on the next refresh.
+
+By default it shows the account's display name, else the part of the email before
+the at sign; the full address is never drawn. To choose the label, key it by
+email address (case ignored) or organization name:
+
+```json
+{
+  "accounts": {
+    "me@example.com": "Personal",
+    "me@client.example": "Client"
+  }
+}
+```
+
+Nothing is drawn when no account is signed in (an API key, for example). Hide it
+with `"disabledSegments": ["account"]`.
 
 ### `thresholds`
 

@@ -3,6 +3,7 @@ import type {
   GitState,
   SessionSnapshot,
   SystemMemory,
+  AccountIdentity,
   TranscriptState,
 } from '../model/snapshot.js';
 
@@ -107,6 +108,15 @@ export function baseSystemMemory(): SystemMemory {
   };
 }
 
+/** A signed-in account with a display name and no custom label. */
+export function baseAccount(): AccountIdentity {
+  return {
+    email: 'ada@example.com',
+    displayName: 'Ada',
+    organizationName: "ada@example.com's Organization",
+  };
+}
+
 const FIXED_NOW = Date.UTC(2026, 0, 15, 12, 0, 0);
 
 /**
@@ -124,6 +134,8 @@ export function makeSnapshot(overrides: DeepPartial<SessionSnapshot> = {}): Sess
       : mergeDeep(baseTranscriptState(), overrides.transcript ?? {});
   const system =
     overrides.system === null ? null : mergeDeep(baseSystemMemory(), overrides.system ?? {});
+  const account =
+    overrides.account === null ? null : mergeDeep(baseAccount(), overrides.account ?? {});
 
   return {
     input,
@@ -135,6 +147,7 @@ export function makeSnapshot(overrides: DeepPartial<SessionSnapshot> = {}): Sess
       rows: overrides.terminal?.rows ?? 40,
     },
     system,
+    account,
   };
 }
 

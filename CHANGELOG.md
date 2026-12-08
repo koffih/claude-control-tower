@@ -10,6 +10,13 @@ minor release. It will be noted here explicitly when it does.
 
 ## [Unreleased]
 
+### Added
+
+- An `account` segment opens the identity line with the Claude account the
+  session is signed in with (display name by default, never the full email), read
+  from Claude Code's config file and following `CLAUDE_CONFIG_DIR`. Labels per
+  email or organization go under `accounts` in the config.
+
 ## [0.2.2] - 2026-11-27
 
 ### Fixed

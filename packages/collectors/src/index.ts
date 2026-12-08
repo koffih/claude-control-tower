@@ -19,5 +19,7 @@ export { collectTranscriptState, emptyTranscriptState } from './transcript/trans
 
 export { collectSystemMemory, parseMeminfo } from './system/memory-collector.js';
 
+export { accountConfigPath, collectAccount, parseAccount } from './account/account-collector.js';
+
 export type { CollectOptions } from './snapshot-collector.js';
 export { collectSnapshot } from './snapshot-collector.js';

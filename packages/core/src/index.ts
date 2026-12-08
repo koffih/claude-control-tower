@@ -30,6 +30,7 @@ export {
 } from './contract/parse-status-input.js';
 
 export type {
+  AccountIdentity,
   CumulativeTokens,
   GitOperation,
   GitState,
@@ -40,6 +41,7 @@ export type {
   UsageSample,
 } from './model/snapshot.js';
 export {
+  accountLabel,
   cacheHitRatio,
   memoryAvailablePercentage,
   swapUsedPercentage,
@@ -84,6 +86,7 @@ export { formatGib } from './health/rules/memory-rules.js';
 export {
   baseGitState,
   baseStatusInput,
+  baseAccount,
   baseSystemMemory,
   baseTranscriptState,
   FIXTURE_NOW,
