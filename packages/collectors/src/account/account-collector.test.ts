@@ -41,13 +41,15 @@ describe('parseAccount', () => {
 describe('accountConfigPath', () => {
   it('follows CLAUDE_CONFIG_DIR when set', () => {
     expect(accountConfigPath({ CLAUDE_CONFIG_DIR: '/x/work' }, '/home/u')).toBe(
-      '/x/work/.claude.json',
+      join('/x/work', '.claude.json'),
     );
   });
 
   it('falls back to the home directory', () => {
-    expect(accountConfigPath({}, '/home/u')).toBe('/home/u/.claude.json');
-    expect(accountConfigPath({ CLAUDE_CONFIG_DIR: '' }, '/home/u')).toBe('/home/u/.claude.json');
+    expect(accountConfigPath({}, '/home/u')).toBe(join('/home/u', '.claude.json'));
+    expect(accountConfigPath({ CLAUDE_CONFIG_DIR: '' }, '/home/u')).toBe(
+      join('/home/u', '.claude.json'),
+    );
   });
 });
 
