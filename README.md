@@ -116,24 +116,31 @@ alarms on a healthy machine.
 
 A status line can only advise. Claude Code draws what it prints and gives it no
 way to act, so the tower ships a second, optional piece that does: the
-**Control Tower pilot**, a Claude Code mod.
-
-Before each model request the pilot reads the same rate-limit windows the tower
-shows. When one is about to run out, it sends the request to Sonnet instead of
-Opus; when a window is nearly spent, at low effort too. When the window has room
-again, requests go back to the model you chose. It works in interactive sessions
-and in `claude -p` runs alike, so unattended loops are covered.
+**Control Tower pilot**, a Claude Code mod. It picks the model for the work in
+front of it.
 
 ```
 /plugin marketplace add koffih/claude-control-tower
 /plugin install control-tower-pilot@claude-control-tower
 ```
 
-| Quota state                                           | What the pilot sends  |
-| ----------------------------------------------------- | --------------------- |
-| on pace                                               | your model, untouched |
-| a window at 80%, or on course to run dry before reset | Sonnet, your effort   |
-| a window at 95%                                       | Sonnet, low effort    |
+**It reads each prompt for the kind of work it asks for**, locally, in a
+millisecond, with no extra model call (a classifier that spends quota to save
+quota defeats itself):
+
+| The prompt asks for                                                        | What the pilot sends |
+| -------------------------------------------------------------------------- | -------------------- |
+| plain text work: reword, translate, summarise, a title, a commit message   | Sonnet, low effort   |
+| ordinary work: a button, a colour, reading a file, a small change          | Sonnet               |
+| careful work: debugging, architecture, security, maths, migrations, audits | the model you chose  |
+
+It reads French and English. When in doubt it says "ordinary", never "plain
+text", and a hard signal always wins: a wrong "hard" costs a little quota, a
+wrong "simple" costs a bad answer.
+
+**The quota is a safety net on top.** When a rate-limit window is at 80%, or on
+course to run dry before it resets, every request goes to Sonnet whatever the
+task, at low effort from 95%, so a limit does not stop the work.
 
 It is built not to cost more than it saves:
 
@@ -142,14 +149,23 @@ It is built not to cost more than it saves:
 - **One decision per turn.** The prompt cache is kept per model, so a switch
   re-reads the conversation once. The pilot decides at a turn's first request and
   holds that choice for every step of the turn.
-- **Hysteresis.** Once engaged it lets go only when the window is clearly back
-  under the line (5 points below it, and a pace that leaves 25% of the time to spare), so a window hovering
-  at 80% does not flip the model every turn.
-- **Silent without quota data.** API-key sessions report no rate limits; the
-  pilot then does nothing.
+- **Quick to go up, slow to go down.** A hard prompt brings your model back at
+  once; it takes two easy prompts in a row to step down from it, so one quick
+  question in the middle of a hard session does not flip the model twice. A bare
+  "ok" or "continue" carries on the level of the work it answers.
+- **Hysteresis on the quota**: once triggered it lets go only when the window is
+  clearly back under the line.
+- **Silent without quota data.** API-key sessions report no rate limits; the task
+  reading still applies.
 
-`/tower-pilot` says what it would do now and why. `/tower-pilot off` and
-`/tower-pilot on` are remembered across sessions.
+What it cannot do: it reads what you ask, not what the model is about to do. A
+long autonomous session started by one command (a relauncher's
+`/autonomous-mode`) is treated as hard and keeps its model; only the quota can
+step it down.
+
+`/tower-pilot` says what it read, what it will do and why. `/tower-pilot off` and
+`on` stop and start it; `/tower-pilot routing off` and `on` switch the task
+reading alone. Both are remembered across sessions.
 
 ## It fits your terminal
 

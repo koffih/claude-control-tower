@@ -5,7 +5,7 @@
     {
       "name": "control-tower-pilot",
       "source": "./mod/control-tower-pilot",
-      "description": "Steps a session down from Opus to Sonnet on its own when a subscription quota is about to run out, and back when it has room again."
+      "description": "Picks the model for the work asked (plain text to Sonnet, careful work keeps Opus) and steps down when a subscription quota runs short."
     }
   ]
 }

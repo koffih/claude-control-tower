@@ -26,6 +26,8 @@ function world(
     value: { startedAt: NOW - HOUR, context: { window: 200_000 }, rateLimits },
   }));
   const sent: Sent[] = [];
+  // Nothing sits beneath the plugins in a test, so a prompt needs a bottom to land on.
+  on('prompt.submit', (_, e) => ({ text: e.text }) as never);
   on('turn.step', async function* (_, e) {
     sent.push({ model: e.model, effort: e.effort });
     return {
@@ -142,4 +144,109 @@ test('/tower-pilot off and on are remembered', async ($, on) => {
   await $.command.run({ command: 'tower-pilot', args: 'on', origin, presentation } as never);
   await step($, 't2');
   expect(sent.map((s) => s.model)).toEqual(['claude-opus-5-5', 'sonnet']);
+});
+
+// ---- the task reading -------------------------------------------------------
+
+async function prompt($: Engine, text: string): Promise<void> {
+  await $.prompt.submit({ text } as never);
+}
+
+test('plain text work goes to sonnet at low effort, quota or not', async ($, on) => {
+  const sent = world(on, [{ kind: 'five_hour', percentUsed: 5, resetsAt: resetIn(4 * HOUR) }]);
+  await prompt($, 'Reformule ce paragraphe pour qu il soit plus court');
+  await step($, 't1');
+  expect(sent).toEqual([{ model: 'sonnet', effort: 'low' }]);
+});
+
+test('ordinary work goes to sonnet with the effort kept', async ($, on) => {
+  const sent = world(on, [{ kind: 'five_hour', percentUsed: 5, resetsAt: resetIn(4 * HOUR) }]);
+  await prompt($, 'Ajoute un bouton Exporter sur la page des factures');
+  await step($, 't1');
+  expect(sent).toEqual([{ model: 'sonnet', effort: 'high' }]);
+});
+
+test('careful work keeps the model chosen', async ($, on) => {
+  const sent = world(on, [{ kind: 'five_hour', percentUsed: 5, resetsAt: resetIn(4 * HOUR) }]);
+  await prompt($, 'Débogue pourquoi le paiement échoue une fois sur dix');
+  await step($, 't1');
+  expect(sent).toEqual([{ model: 'claude-opus-5-5', effort: 'high' }]);
+});
+
+test('careful work still steps down when the quota is nearly spent', async ($, on) => {
+  const sent = world(on, [{ kind: 'five_hour', percentUsed: 97, resetsAt: resetIn(HOUR) }]);
+  await prompt($, 'Débogue pourquoi le paiement échoue une fois sur dix');
+  await step($, 't1');
+  expect(sent).toEqual([{ model: 'sonnet', effort: 'low' }]);
+});
+
+test('a hard prompt brings the big model back at once, an easy one takes two', async ($, on) => {
+  const sent = world(on, [{ kind: 'five_hour', percentUsed: 5, resetsAt: resetIn(4 * HOUR) }]);
+  await prompt($, 'Reformule ce paragraphe');
+  await step($, 't1'); // simple: down
+  await prompt($, 'Il y a une race condition dans la file des jobs');
+  await step($, 't2'); // hard: straight back up
+  await prompt($, 'Reformule ce titre');
+  await step($, 't3'); // first easy prompt after hard: stays
+  await prompt($, 'Reformule cette phrase');
+  await step($, 't4'); // second in a row: down
+  expect(sent.map((s) => s.model)).toEqual([
+    'sonnet',
+    'claude-opus-5-5',
+    'claude-opus-5-5',
+    'sonnet',
+  ]);
+});
+
+test('"ok" carries on the work it answers', async ($, on) => {
+  const sent = world(on, [{ kind: 'five_hour', percentUsed: 5, resetsAt: resetIn(4 * HOUR) }]);
+  await prompt($, 'Fais un audit de sécurité de cette API');
+  await step($, 't1');
+  await prompt($, 'ok');
+  await step($, 't2');
+  expect(sent.map((s) => s.model)).toEqual(['claude-opus-5-5', 'claude-opus-5-5']);
+});
+
+test('a relauncher command is open-ended work and keeps its model', async ($, on) => {
+  const sent = world(on, [{ kind: 'five_hour', percentUsed: 5, resetsAt: resetIn(4 * HOUR) }]);
+  await prompt($, '/autonomous-mode');
+  await step($, 't1');
+  expect(sent[0]?.model).toBe('claude-opus-5-5');
+});
+
+test('a subagent is not judged by the prompt, only by the quota', async ($, on) => {
+  const sent = world(on, [{ kind: 'five_hour', percentUsed: 5, resetsAt: resetIn(4 * HOUR) }]);
+  await prompt($, 'Reformule ce paragraphe');
+  await step($, 't1', 'claude-opus-5-5', { agentId: 'sub1' });
+  expect(sent[0]?.model).toBe('claude-opus-5-5');
+});
+
+test('/tower-pilot routing off leaves only the quota in charge', async ($, on) => {
+  const sent = world(on, [{ kind: 'five_hour', percentUsed: 5, resetsAt: resetIn(4 * HOUR) }]);
+  const presentation = { layout: 'main', columns: 80 };
+  const origin = { kind: 'composer' };
+  await $.command.run({
+    command: 'tower-pilot',
+    args: 'routing off',
+    origin,
+    presentation,
+  } as never);
+  await prompt($, 'Reformule ce paragraphe');
+  await step($, 't1');
+  expect(sent[0]?.model).toBe('claude-opus-5-5');
+});
+
+test('/tower-pilot says what it read and what it will do', async ($, on) => {
+  world(on, [{ kind: 'five_hour', percentUsed: 5, resetsAt: resetIn(4 * HOUR) }]);
+  await prompt($, 'Reformule ce paragraphe');
+  const presentation = { layout: 'main', columns: 80 };
+  const origin = { kind: 'composer' };
+  const said = await $.command.run({
+    command: 'tower-pilot',
+    args: '',
+    origin,
+    presentation,
+  } as never);
+  expect(said.text).toContain('Last prompt: simple');
+  expect(said.text).toContain('Next request: sonnet, low effort (plain text work)');
 });
