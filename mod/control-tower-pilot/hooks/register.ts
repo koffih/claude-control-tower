@@ -1,28 +1,42 @@
 import type { Register } from 'claude-code';
+import { classifyTask, type TaskLevel } from './classify.js';
 
 /**
  * Control Tower pilot.
  *
  * The status line can only advise: Claude Code draws what it prints and offers it
  * no way to act. This mod is the half that acts. Before each model request it
- * reads the subscription's rate-limit windows, the same figures the status line
- * shows, and when one is about to run out it sends the request to Sonnet instead
- * of Opus, at low effort when the window is nearly spent. When the window has
- * room again, requests go back to the model the person chose.
+ * chooses the model for the work in front of it, from two independent signals:
  *
- * Three rules keep it from costing more than it saves:
+ *  1. **The task** (the main signal). Each prompt is read locally for what kind of
+ *     work it asks for (see `classify.ts`). Plain text work goes to Sonnet at low
+ *     effort, ordinary coding to Sonnet, and anything that needs careful
+ *     reasoning (debugging, architecture, security, maths, migrations) keeps the
+ *     model the person chose.
+ *  2. **The quota** (a safety net). When a rate-limit window is about to run out,
+ *     the request goes to Sonnet whatever the task, at low effort when the window
+ *     is nearly spent, so a limit does not stop the work.
  *
- *  - It only ever steps down, never up, and never touches Sonnet or Haiku. It
- *    cannot know what the work needs, only what the quota can bear.
+ * Either signal can step a request down; neither can step it up, and Sonnet and
+ * Haiku are never touched. Rules that keep it from costing more than it saves:
+ *
  *  - It decides once per turn, at the turn's first request, and holds that choice
  *    for every step of the turn. The prompt cache is kept per model, so a switch
- *    re-reads the conversation once; switching back and forth inside a turn would
- *    pay that again and again.
- *  - Once engaged it stays engaged until the window is clearly back on pace
- *    (hysteresis), for the same reason.
+ *    re-reads the conversation once; flipping inside a turn would pay it again.
+ *  - A hard prompt brings the big model back at once (quality first), but it takes
+ *    two easy prompts in a row to step down from it, so one quick question in the
+ *    middle of a hard session does not make the model flip twice.
+ *  - A bare "ok" or "continue" carries on the level of the work it answers.
+ *  - A quota that has triggered the pilot is released only once clearly back on
+ *    pace (hysteresis).
  *
- * `/tower-pilot off` turns it off, `/tower-pilot on` back on, `/tower-pilot` shows
- * what it would do now and why.
+ * Limits worth knowing: the pilot reads the prompt text, so a long autonomous
+ * session started by one command (a relauncher's `/autonomous-mode`) is judged as
+ * hard and keeps its model, only the quota can step it down. And it never sees
+ * what the model is about to do, only what it was asked.
+ *
+ * `/tower-pilot` shows what it would do now and why; `off`/`on` stop and start
+ * it; `routing off`/`routing on` switches the task reading alone.
  */
 
 const FIVE_HOUR_MS = 5 * 3_600_000;
@@ -39,6 +53,8 @@ interface Window {
 
 interface Settings {
   readonly enabled: boolean;
+  /** Whether prompts are read for the kind of work they ask for. */
+  readonly routing: boolean;
   readonly easeAt: number;
   readonly conserveAt: number;
 }
@@ -48,7 +64,7 @@ interface Decision {
   readonly reason: string;
 }
 
-const DEFAULTS: Settings = { enabled: true, easeAt: 80, conserveAt: 95 };
+const DEFAULTS: Settings = { enabled: true, routing: true, easeAt: 80, conserveAt: 95 };
 
 /** Points a window must fall back below a threshold before the pilot lets go. */
 const RELEASE_MARGIN = 5;
@@ -138,84 +154,180 @@ export function steppedDown(model: string): string {
 }
 
 async function loadSettings(get: (key: string) => Promise<unknown>): Promise<Settings> {
-  const [enabled, easeAt, conserveAt] = await Promise.all([
+  const [enabled, routing, easeAt, conserveAt] = await Promise.all([
     get('enabled'),
+    get('routing'),
     get('easeAt'),
     get('conserveAt'),
   ]);
   return {
     enabled: typeof enabled === 'boolean' ? enabled : DEFAULTS.enabled,
+    routing: typeof routing === 'boolean' ? routing : DEFAULTS.routing,
     easeAt: typeof easeAt === 'number' ? easeAt : DEFAULTS.easeAt,
     conserveAt: typeof conserveAt === 'number' ? conserveAt : DEFAULTS.conserveAt,
   };
 }
 
+/** Easy prompts in a row needed before leaving a hard session's model. */
+export const EASY_STREAK_TO_STEP_DOWN = 2;
+
+/**
+ * The level to apply after a new prompt, given the one in force.
+ *
+ * Up is immediate, down is earned: `hard` always wins at once; an easier prompt
+ * only takes effect after `EASY_STREAK_TO_STEP_DOWN` in a row, unless nothing
+ * hard is in force (the start of a session, or already stepped down).
+ */
+export function nextApplied(
+  applied: TaskLevel | null,
+  streak: number,
+  reading: TaskLevel,
+): { applied: TaskLevel; streak: number } {
+  if (reading === 'hard') return { applied: 'hard', streak: 0 };
+  const easy = streak + 1;
+  if (applied === 'hard' && easy < EASY_STREAK_TO_STEP_DOWN)
+    return { applied: 'hard', streak: easy };
+  return { applied: reading, streak: easy };
+}
+
+/** What to send for a request: step down, and whether to lower the effort too. */
+export function planFor(
+  quota: Level,
+  task: TaskLevel | null,
+  routing: boolean,
+): { down: boolean; low: boolean; reason: string } {
+  const byTask = routing && task !== null && task !== 'hard';
+  const down = quota !== 'none' || byTask;
+  const low = quota === 'conserve' || (routing && task === 'simple');
+  const reason =
+    quota !== 'none' && byTask
+      ? 'quota and task both say a smaller model'
+      : quota !== 'none'
+        ? 'quota is running short'
+        : byTask
+          ? task === 'simple'
+            ? 'plain text work'
+            : 'ordinary work'
+          : 'careful work';
+  return { down, low, reason };
+}
+
 export const register: Register = (on) => {
-  /** The level in force, kept across turns for hysteresis. Starts over on reload. */
-  let engaged: Level = 'none';
-  /** The decision taken at each turn's first step, held for the rest of the turn. */
-  const byTurn = new Map<string, Level>();
+  /** The quota level in force, kept across turns for hysteresis. Starts over on reload. */
+  let quota: Level = 'none';
+  /** The task level applied to the main loop, and the easy prompts in a row so far. */
+  let applied: TaskLevel | null = null;
+  let streak = 0;
+  /** The last reading, for `/tower-pilot` and for "ok"/"continue" to inherit. */
+  let lastReading: { level: TaskLevel; why: string } | null = null;
+  /** What the status line last showed, so a toast only speaks when it changes. */
+  let shown = 'hard';
+  /** The plan taken at each turn's first step, held for the rest of the turn. */
+  const byTurn = new Map<string, { down: boolean; low: boolean }>();
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'tower-pilot',
-      description: 'Control Tower pilot: show what it does now, or turn it on or off',
+      description:
+        'Control Tower pilot: show what it does now, or turn it or its task reading on or off',
     });
     return next(e);
   });
 
   on('command.run', { command: 'tower-pilot' }, async ($, e) => {
-    const arg = e.args.trim().toLowerCase();
+    const arg = e.args.trim().toLowerCase().replace(/\s+/g, ' ');
     if (arg === 'off' || arg === 'on') {
       await $.store.set('enabled', arg === 'on');
-      if (arg === 'off') engaged = 'none';
+      if (arg === 'off') quota = 'none';
       return {
         text:
           arg === 'on'
-            ? 'Control Tower pilot is on: it steps down to Sonnet when a quota runs short.'
+            ? 'Control Tower pilot is on: it picks the model for the work, and steps down when a quota runs short.'
             : 'Control Tower pilot is off: every request uses the model you chose.',
+      };
+    }
+    if (arg === 'routing off' || arg === 'routing on') {
+      await $.store.set('routing', arg === 'routing on');
+      return {
+        text:
+          arg === 'routing on'
+            ? 'Task reading is on: simple work goes to a smaller model.'
+            : 'Task reading is off: only the quota can step the model down.',
       };
     }
     const settings = await loadSettings((key) => $.store.get(key));
     const { rateLimits } = await $.session.usage();
-    const decision = decide(readWindows(rateLimits), await $.clock.now(), settings, engaged);
+    const decision = decide(readWindows(rateLimits), await $.clock.now(), settings, quota);
+    const plan = planFor(decision.level, applied, settings.routing);
     const figures = rateLimits.map((r) => `${r.kind} ${r.percentUsed}%`).join(', ');
     return {
       text: [
-        `Control Tower pilot is ${settings.enabled ? 'on' : 'off'} (steps down at ${settings.easeAt}%, low effort at ${settings.conserveAt}%).`,
-        `Now: ${decision.level} - ${decision.reason}.`,
-        figures === '' ? 'No quota reading yet.' : `Quota: ${figures}.`,
-        'Use /tower-pilot off or /tower-pilot on.',
+        `Control Tower pilot is ${settings.enabled ? 'on' : 'off'}; task reading is ${settings.routing ? 'on' : 'off'}.`,
+        lastReading === null
+          ? 'No prompt read yet.'
+          : `Last prompt: ${lastReading.level} (${lastReading.why}); applied: ${applied ?? 'none'}.`,
+        `Quota: ${figures === '' ? 'no reading yet' : figures} - ${decision.reason}.`,
+        `Next request: ${plan.down ? `sonnet${plan.low ? ', low effort' : ''}` : 'your model'} (${plan.reason}).`,
+        'Use /tower-pilot off|on, or /tower-pilot routing off|on.',
       ].join('\n'),
     };
   });
 
-  on('turn.step', async function* ($, e, next) {
-    let level = byTurn.get(e.turnId);
+  // The task reading: one look at each prompt the person (or a relauncher) sends.
+  // Nothing here changes the prompt, it only notes what kind of work it asks for.
+  on('prompt.submit', async ($, e, next) => {
+    if (e.isMeta === true) return next(e);
 
-    if (level === undefined) {
+    const settings = await loadSettings((key) => $.store.get(key));
+    if (!settings.enabled || !settings.routing) return next(e);
+
+    const reading =
+      e.command !== undefined
+        ? { level: 'hard' as const, why: 'a command that starts open-ended work' }
+        : classifyTask(e.text, lastReading?.level ?? null);
+
+    lastReading = reading;
+    ({ applied, streak } = nextApplied(applied, streak, reading.level));
+    return next(e);
+  });
+
+  on('turn.step', async function* ($, e, next) {
+    let plan = byTurn.get(e.turnId);
+
+    if (plan === undefined) {
       const settings = await loadSettings((key) => $.store.get(key));
       const { rateLimits } = await $.session.usage();
-      const decision = decide(readWindows(rateLimits), await $.clock.now(), settings, engaged);
-      level = decision.level;
-      byTurn.set(e.turnId, level);
+      const decision = decide(readWindows(rateLimits), await $.clock.now(), settings, quota);
+      const isMain = e.agentId === undefined;
+
+      // A subagent has its own job, which the prompt did not describe: for it only
+      // the quota counts. The main loop also reads the task.
+      const taskLevel = isMain && settings.enabled ? applied : null;
+      const made = settings.enabled
+        ? planFor(decision.level, taskLevel, settings.routing)
+        : { down: false, low: false, reason: 'pilot is off' };
+      plan = { down: made.down, low: made.low };
+      byTurn.set(e.turnId, plan);
       if (byTurn.size > 200) byTurn.delete(byTurn.keys().next().value as string);
 
-      // Only the main loop moves the hysteresis and speaks: a subagent follows it.
-      if (e.agentId === undefined && level !== engaged) {
-        engaged = level;
-        $.ui.toast(
-          level === 'none'
-            ? `Control Tower: back to your model (${decision.reason})`
-            : `Control Tower: ${decision.reason}`,
-        );
-        $.ui.status(level === 'none' ? undefined : `pilot: ${level}`);
+      if (isMain) {
+        quota = decision.level;
+        const label = !made.down ? 'hard' : made.low ? 'low' : 'down';
+        if (label !== shown) {
+          shown = label;
+          $.ui.toast(
+            made.down
+              ? `Control Tower: ${made.reason} - sonnet${made.low ? ', low effort' : ''}`
+              : `Control Tower: ${made.reason} - back to your model`,
+          );
+          $.ui.status(made.down ? `pilot: ${made.low ? 'sonnet low' : 'sonnet'}` : undefined);
+        }
       }
     }
 
-    if (level === 'none' || !HEAVY.test(e.model)) return yield* next(e);
+    if (!plan.down || !HEAVY.test(e.model)) return yield* next(e);
 
-    const lowerEffort = level === 'conserve' && typeof e.effort === 'string' && e.effort !== 'low';
+    const lowerEffort = plan.low && typeof e.effort === 'string' && e.effort !== 'low';
 
     return yield* next({
       ...e,

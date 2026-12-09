@@ -10,6 +10,24 @@ minor release. It will be noted here explicitly when it does.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
+### Added
+
+- The pilot now **reads each prompt for the kind of work it asks for** and picks
+  the model accordingly: plain text work goes to Sonnet at low effort, ordinary
+  work to Sonnet, careful work (debugging, architecture, security, maths,
+  migrations, audits, long briefs, commands that start open-ended work) keeps your
+  model. A local, rule-based reader in French and English: no extra model call.
+  Quick to go up, slow to go down (two easy prompts in a row), and a bare "ok" or
+  "continue" inherits the level of the work it answers.
+  `/tower-pilot routing off|on` switches it alone.
+
+### Changed
+
+- The quota is now a safety net on top of the task reading, not the only signal.
+  `/tower-pilot` reports what it read, the quota, and what the next request will do.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

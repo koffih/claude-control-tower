@@ -16,7 +16,7 @@ import { DEMO_SCENARIOS, type DemoScenario } from './demo.js';
  * to maintain than the dependency would be.
  */
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 const HELP = `Claude Control Tower — mission control for Claude Code
 
