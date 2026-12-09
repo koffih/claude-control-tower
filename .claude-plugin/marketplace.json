@@ -1,0 +1,11 @@
+{
+  "name": "claude-control-tower",
+  "owner": { "name": "koffih" },
+  "plugins": [
+    {
+      "name": "control-tower-pilot",
+      "source": "./mod/control-tower-pilot",
+      "description": "Steps a session down from Opus to Sonnet on its own when a subscription quota is about to run out, and back when it has room again."
+    }
+  ]
+}

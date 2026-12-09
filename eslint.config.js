@@ -26,7 +26,15 @@ const NODE_IO_MODULES = [
 
 export default defineConfig(
   {
-    ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**', '**/*.tsbuildinfo'],
+    ignores: [
+      // The Claude Code mod is type-checked and tested by the engine itself:
+      // `claude plugin validate` and `claude plugin test` (see mod/README.md).
+      'mod/**',
+      '**/dist/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      '**/*.tsbuildinfo',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

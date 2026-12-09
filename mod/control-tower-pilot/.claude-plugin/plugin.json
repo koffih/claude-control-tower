@@ -1,0 +1,7 @@
+{
+  "name": "control-tower-pilot",
+  "version": "0.1.0",
+  "description": "Steps a session down from Opus to Sonnet on its own when a subscription quota is about to run out, and back when it has room again.",
+  "author": { "name": "koffih" },
+  "license": "MIT"
+}

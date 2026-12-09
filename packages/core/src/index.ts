@@ -59,6 +59,14 @@ export {
   uncommittedFileCount,
 } from './model/metrics.js';
 
+export type { WindowPace } from './model/quota.js';
+export {
+  FIVE_HOUR_WINDOW_MS,
+  SEVEN_DAY_WINDOW_MS,
+  hasRateLimits,
+  windowPace,
+} from './model/quota.js';
+
 export {
   formatCost,
   formatCountdown,

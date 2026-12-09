@@ -80,7 +80,7 @@ to a colour-blind reader.
 
 ## What it advises
 
-Eleven rules ship by default. Each one fires only when it has something actionable
+Twelve rules ship by default. Each one fires only when it has something actionable
 to say, and each one says it in a single imperative line.
 
 | Rule               | Fires when                                             | Example advice                                                             |
@@ -94,7 +94,8 @@ to say, and each one says it in a single imperative line.
 | `merge-conflict`   | files are left conflicted                              | `resolve 3 conflicted files before continuing`                             |
 | `git-operation`    | a merge, rebase, cherry-pick or bisect is in progress  | `finish or abort the rebase before letting the agent edit further`         |
 | `detached-head`    | HEAD is detached                                       | `create a branch before committing, or the work becomes unreachable`       |
-| `cost-velocity`    | spend per hour crosses your threshold                  | `spend is running high - a smaller model or tighter context would slow it` |
+| `quota-pace`       | a window would run out before it resets, at this pace  | `5h quota runs dry in 1h, before its reset in 4h - switch to sonnet now`   |
+| `cost-velocity`    | spend per hour crosses your threshold (API keys only)  | `spend is running high - a smaller model or tighter context would slow it` |
 | `memory-pressure`  | the machine is short of RAM or its swap is nearly full | `swap 97% full, no reserve left - free memory before a heavy job`          |
 
 `context-velocity` is the one that earns its keep. A session at 40% climbing 12k
@@ -110,6 +111,45 @@ and takes its colour from this rule. It reads `/proc/meminfo` on Linux and
 `os.freemem()` on Windows, where swap is not visible. On macOS it stays hidden:
 the system reports only fully unused pages as free, which would raise false
 alarms on a healthy machine.
+
+## It acts: the pilot
+
+A status line can only advise. Claude Code draws what it prints and gives it no
+way to act, so the tower ships a second, optional piece that does: the
+**Control Tower pilot**, a Claude Code mod.
+
+Before each model request the pilot reads the same rate-limit windows the tower
+shows. When one is about to run out, it sends the request to Sonnet instead of
+Opus; when a window is nearly spent, at low effort too. When the window has room
+again, requests go back to the model you chose. It works in interactive sessions
+and in `claude -p` runs alike, so unattended loops are covered.
+
+```
+/plugin marketplace add koffih/claude-control-tower
+/plugin install control-tower-pilot@claude-control-tower
+```
+
+| Quota state                                           | What the pilot sends  |
+| ----------------------------------------------------- | --------------------- |
+| on pace                                               | your model, untouched |
+| a window at 80%, or on course to run dry before reset | Sonnet, your effort   |
+| a window at 95%                                       | Sonnet, low effort    |
+
+It is built not to cost more than it saves:
+
+- **Only down, never up.** Opus (and Fable) step down to Sonnet; Sonnet and Haiku
+  are never touched. A 1M context stays 1M (`sonnet[1m]`).
+- **One decision per turn.** The prompt cache is kept per model, so a switch
+  re-reads the conversation once. The pilot decides at a turn's first request and
+  holds that choice for every step of the turn.
+- **Hysteresis.** Once engaged it lets go only when the window is clearly back
+  under the line (5 points below it, and a pace that leaves 25% of the time to spare), so a window hovering
+  at 80% does not flip the model every turn.
+- **Silent without quota data.** API-key sessions report no rate limits; the
+  pilot then does nothing.
+
+`/tower-pilot` says what it would do now and why. `/tower-pilot off` and
+`/tower-pilot on` are remembered across sessions.
 
 ## It fits your terminal
 

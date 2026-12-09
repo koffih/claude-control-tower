@@ -10,7 +10,26 @@ minor release. It will be noted here explicitly when it does.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Added
+
+- **The pilot**: an optional Claude Code mod (`mod/control-tower-pilot`, installed
+  with `/plugin install control-tower-pilot@claude-control-tower`) that acts on
+  the quota instead of only advising. Before each model request it reads the
+  rate-limit windows and sends Opus requests to Sonnet when a window is at 80% or
+  on course to run dry before it resets, at low effort from 95%, and back to
+  your model when the window has room again. One decision per turn, hysteresis,
+  never a step up. `/tower-pilot`, `/tower-pilot off`, `/tower-pilot on`.
+- A `quota-pace` rule warns before a window fills: when, at the pace so far, it
+  would run dry before it resets (`5h quota runs dry in 1h, before its reset in
+  4h`). Silent in the first tenth of a window, where one request is noise.
+
+### Changed
+
+- `cost-velocity` is silent on a subscription. The dollar figure is what the
+  tokens would cost on the API, not what a flat plan bills, and the advice sent
+  subscribers after a number that costs them nothing. Quota rules cover them.
 
 - An `account` segment opens the identity line with the Claude account the
   session is signed in with (the part of the email before the at sign by default,
