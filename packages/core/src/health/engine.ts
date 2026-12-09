@@ -12,7 +12,7 @@ import {
   uncommittedWorkRule,
 } from './rules/git-rules.js';
 import { memoryPressureRule } from './rules/memory-rules.js';
-import { fiveHourQuotaRule, sevenDayQuotaRule } from './rules/quota-rules.js';
+import { fiveHourQuotaRule, quotaPaceRule, sevenDayQuotaRule } from './rules/quota-rules.js';
 import { DEFAULT_THRESHOLDS, type HealthThresholds } from './thresholds.js';
 import {
   maxSeverity,
@@ -30,6 +30,7 @@ export function builtinRules(thresholds: HealthThresholds = DEFAULT_THRESHOLDS):
     cacheEfficiencyRule(),
     fiveHourQuotaRule(thresholds),
     sevenDayQuotaRule(thresholds),
+    quotaPaceRule(thresholds),
     uncommittedWorkRule(thresholds),
     gitOperationRule(),
     mergeConflictRule(),
